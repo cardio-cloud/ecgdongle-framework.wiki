@@ -4,26 +4,26 @@ ECG Dongle framework for Android is provided as separate application, that holds
 # 1. Data structure
 The data obtained from ECG Dongle are presented in the form of integer samples. Usually samples are 16-bit integers, but it is subject to change. Samples are stored as 32-bit java ints.
 
-Samples are provided in DongleDataChunk objects. Each DongleDataChunk contains samples for some period of time for all channels.
+Samples are provided in [DongleDataChunk](https://cardio-cloud.github.io/ecgdongle-framework/android/ru/nordavind/ecgdonglelib/scan/DongleDataChunk.html) objects. Each DongleDataChunk contains samples for some period of time for all [leads](https://cardio-cloud.github.io/ecgdongle-framework/android/ru/nordavind/ecgdonglelib/scan/Lead.html), available with connected ECG Dongle device.
 
 Usually, DongleDataChunk contains 100 samples for each lead, but this amount might be changed.
 ECG Dongle has some hardware leads. Some leads might be calculated. For example, basic ECG Dongle has II and III hardware leads, and I, aVR, aVL, aVF leads are calculated. DongleDataChunk is able to return data samples and calculated values in millivolts.
 
 Hardware leads are called channels.
 
-DongleLeadConfiguration object holds info on lead configuration for a ECG Dongle. 
+[DongleLeadConfiguration](https://cardio-cloud.github.io/ecgdongle-framework/android/ru/nordavind/ecgdonglelib/scan/DongleLeadConfiguration.html) object holds info on lead configuration for the ECG Dongle. 
 
-ChannelDescriptorLib holds information about samples in DongleDataChunk for specific channel. That includes amount of samples per each DongleDataChunk, period, frequency, coefficients required to convert samples to millivolts etc.
+[ChannelDescriptorLib](https://cardio-cloud.github.io/ecgdongle-framework/android/ru/nordavind/ecgdonglelib/scan/ChannelDescriptorLib.html) holds information about samples in DongleDataChunk for specific channel. That includes amount of samples per each DongleDataChunk, period, frequency, coefficients required to convert samples to millivolts etc.
 
-DongleIdentity object holds info on current ECG Dongle device (part id, firmware version, boot version, bumber of channels).
+[DongleIdentity](https://cardio-cloud.github.io/ecgdongle-framework/android/ru/nordavind/ecgdonglelib/scan/DongleIdentity.html) object holds info on current ECG Dongle device (part id, firmware version, boot version, bumber of channels).
 
-ScanFilterInfo object holds info on currend filter settings. Use FilterSettings to change those filter settings. Filters might include Rejection filter that filter power pickups and should be set to powerline frequency of area, where ECG Dongle is used.
+[ScanFilterInfo](https://cardio-cloud.github.io/ecgdongle-framework/android/ru/nordavind/ecgdonglelib/filter/ScanFilterInfo.html) object holds info on currend filter settings. Use [FilterSettings](https://cardio-cloud.github.io/ecgdongle-framework/android/ru/nordavind/ecgdonglelib/filter/FilterSettings.html) to change those filter settings. Filters might include Rejection filter that filter power pickups and should be set to powerline frequency of area, where ECG Dongle is used.
 
-ScanConfig holds all info on current scan: DongleLeadConfiguration, ChannelDescriptorLib(s), DongleIdentity, ScanFilterInfo.
+[ScanConfig](https://cardio-cloud.github.io/ecgdongle-framework/android/ru/nordavind/ecgdonglelib/scan/ScanConfig.html) holds all info on current scan: DongleLeadConfiguration, ChannelDescriptorLib(s), DongleIdentity, ScanFilterInfo.
 
 # 2. Work with ECG Dongle Framework.
 
-You can interact with ECG Dongle Framework with ECg Dongle Framework library described here.
+You can interact with ECG Dongle Framework with ECG Dongle Framework library described here.
 
 All interaction goes through sinle-instance ServiceWrapper that implements IECGDongleServiceWrapper.
 ServiceWrapper is designed to be used as single-instance, but it is lazy-initialised and you can use is as you wish.
