@@ -1,6 +1,8 @@
 # 0. About.
 ECG Dongle framework for Android is provided as separate application, that holds service that interacts with ECG Dongle. Your app can interact with ECG Dongle Framework service with ECG Dongle Framework library, described here.
 
+You can check [Example Activity](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelibtestapp/src/main/java/ru/nordavind/ecgdonglelib/testapp/MainActivity.java) for examples on how to use ECG Dongle Framework.
+
 # 1. Data structure
 The data obtained from ECG Dongle are presented in the form of integer samples. Usually samples are 16-bit integers, but it is subject to change. Samples are stored as 32-bit java ints.
 
@@ -27,6 +29,8 @@ You can interact with ECG Dongle Framework with ECG Dongle Framework library des
 
 All interaction goes through sinle-instance ServiceWrapper that implements IECGDongleServiceWrapper.
 ServiceWrapper is designed to be used as single-instance, but it is lazy-initialised and you can use is as you wish.
+
+ServiceWrapper has some callbacks that are called on different events.
 
 ## 2.1 Ensure ECG Dongle framework is installed
 
