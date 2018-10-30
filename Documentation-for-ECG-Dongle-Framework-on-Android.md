@@ -1,5 +1,6 @@
 # 0. About.
-ECG Dongle framework for Android is provided as separate application, that holds service that interacts with ECG Dongle. Your app can interact with ECG Dongle Framework service with ECG Dongle Framework library, described here.
+ECG Dongle framework for Android is provided as separate application, that holds service that interacts with ECG Dongle. 
+Use ECG Dongle Framework library, described here, to interact with ECG Dongle Framework service.
 
 You can check [Example Activity](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelibtestapp/src/main/java/ru/nordavind/ecgdonglelib/testapp/MainActivity.java) for examples on how to use ECG Dongle Framework.
 
@@ -110,7 +111,7 @@ Demo device has 2 hardware leads (II and III) and 4 calculated leads (I, aVR, aV
 
 Demo device has deviceType set to [ECGDongleType](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/ECGDongleType.java).Demo
 
-You can use demo device without subscription.
+You can use demo device without subscription. Demo device does not use filters and does not emulate filter change.
 
 ## 2.6 Listen to device connected/disconnected events
 
@@ -124,7 +125,7 @@ to set divice connected/disconnected listeners.
 
 `OnDeviceConnectedListener.onDeviceConnected(...)` and `OnDeviceDisconnectedListener.onDeviceDisconnected(...)` are called on UI thread and receive connected/disconnected device and list of currently connected devices.
 
-## 2.5 Start scan
+## 2.7 Start scan
 
 First create [FilterSettings](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/filter/FilterSettings.java) object. 
 
@@ -154,8 +155,49 @@ See [FailedToStartScanReason](https://github.com/cardio-cloud/ecgdongle-framewor
 
 There is a special case on some devices. The reason is that on some devices ECG Dongle Framework can't send more then one command to ECG Dongle, but we need to send some commands to ECG Dongle before starting scan. We have a special workaround for those devices, but user should reconnect ECG Dongle several times before ECG Dongle Framework becomes able to start scan on that Android device. So, if you get DongleStopReason.SHOULD_RECONNECT_DEVICE, please ask user to reconnect ECG Dongle and start scan again.
 
-## 2.6 Stop scan
+## 2.8 Stop scan
+
+Scan is stopped after `ServiceWrapper.getInstance().stopCurrentScan()` is called or in some other situations. For example when ECG Dongle device is disconnected from Android smartphone.
+
+`OnScanStoppedListener.onScanStopped()` is called when ECG Dongle Framework stopped scanning. 
+Callback receives ECGDongleDevice, ScanConfig and int stopReason. See [DongleStopReason](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/DongleStopReason.java) for details.
+
+## 2.9 Change scan filters
+
+You can change scan filters while ECG Dongle Framework runs scan. To do that prepare new FilterSettings object and call `ServiceWrapper.getInstance().setFilters()`. 
+
+The `OnScanFiltersUpdatedListener.onScanFiltersUpdatedListener()` callback is called after filters actually changed. the method receives [ScanFilterInfo](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/filter/ScanFilterInfo.java) and updated [ScanConfig](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/scan/ScanConfig.java).
+
+ScanFilterInfo holds a list of [IFilter](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/filter/IFilter.java) objects.
+
+You can call `describeEn()` method for `ScanFilterInfo` and each `IFilter` object. The method returns short string description of a filter ot filter set. 
+
+[Filter](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/filter/Filter.java) class is used to represent High-pass and low-pass filter and holds `double frequency` field.
+[MedianFilter](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/filter/MedianFilter.java) is used to represent Median filter and holds `int order` field. 
+[RejectionFilter](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/filter/RejectionFilter.java) is used to represent band-rejection filter and holds `double frequency`, `int rejQuality`, `int rej_f`, `int rej_q` fields 
 
 
-## 2.7. Change scan filters
-## 2.8. GC and DongleDataChunk recycling
+## 2.10 GC and DongleDataChunk recycling
+
+Is GC is an issue for you and you don't want to make GC angry, you can use DongleDataChunk recycling mechanism. It uses simple counter. DongleDataChunk has `retainCounter` set to 1 when `OnNextDataReplyListener.onNextDataReply()` is called.
+You can call `DongleDataChunk.retain()` and `DongleDataChunk.release()` to increase and decrease `retainCounter` by 1.
+If `retainCounter` becomes 0, DongleDataChunk gets recycled and can be used again for new data.
+esage example:
+
+```
+    // Retain chunk
+    chunk.retain();
+    handler.post(new Runnable() {
+        @Override
+        public void run() {
+            // Do something with chunk
+            ....
+            // And release it
+            chunk.release();
+        }
+    });
+```
+
+And call `DongleDataChunk.release` at the end of OnNextDataReplyListener.onNextDataReply().
+
+If GC is not an issue for you, you can simply don't call `retain` and `release` methods.
