@@ -33,14 +33,129 @@ ServiceWrapper is designed to be used as single-instance, but it is lazy-initial
 ServiceWrapper has some callbacks that are called on different events.
 
 ## 2.1 Ensure ECG Dongle framework is installed
+Call isServiceAppInstalled() to check, whether ECG Dongle Framework app installed.
+getGooglePlayServiceAppUri() method returns Uri of ECG Dongle Framework app in Google Play.
 
+```
+if (!ServiceWrapper.getInstance().isServiceAppInstalled(this)) {
+    new AlertDialog.Builder(this)
+            .setTitle("Alert")
+            .setMessage("Need to install lib app to work with ECG Dongle")
+            .setPositiveButton("Install", new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    Uri uri = ServiceWrapper.getInstance().getGooglePlayServiceAppUri();
+                    Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                    startActivity(intent);
+                }
+            })
+            .show();
+}
+```
+## 2.2 Set callbacks for ServiceWrapper.
 
-## 2.2 Connect and disconnect to ECG Dongle framework
-## 2.2 Ensure user has valid subscription
-## 2.3 Get list of devices
-## 2.3.1 Demo device
-## 2.4 Listen to device connected/disconnected events
+ServiceWrapper has a set of callbacks that are called for all kinds of events. Use set<Event>Listener to set callbacks.
+```
+ServiceWrapper.getInstance()
+        .setOnConnectedToServiceListener(...)
+        .setOnDeviceConnectedListener(...)
+        .setOnDeviceDisconnectedListener(...)
+        .setOnGotDevicesListener(...)
+        .setOnScanStartedListener(...)
+        .setOnScanStoppedListener(...)
+        .setOnFailedToStartScanListener(...)
+        .setOnNextDataReplyListener(...)
+        .setOnScanFiltersUpdatedListener(...)
+        .setOnDisconnectedFromServiceListener(...);
+```
+
+## 2.3 Connect and disconnect to ECG Dongle framework
+
+Active connection to ECG Dongle Framework Service is required for any interaction with ECG Dongle.
+
+Call `ServiceWrapper.getInstance().init()` to bind ServiceWrapper to ECG Dongle Framework service. 
+OnConnectedToServiceListener is called when ServiceWrapper connected to ECG Dongle Framework service.
+Then ECG Dongle Framework service sends list of currently connected ECG Dongle devices and OnGotDevicesListener is called.
+
+The `OnConnectedToServiceListener.onConnectedToService(...)` is callen on UI thread and receives:
+
+`minProtoVersion` and `maxProtoVersion` -- min and max protocol version supported by installed ECG Dongle Framework.
+
+`serviceVersionCode` and `serviceVersionName` -- version code and version name of installed ECG Dongle Dongle Framework.
+
+`subscriptionState` -- subscription state. TBD.
+
+Call `ServiceWrapper.getInstance().isConnected()` to check, whether ServiceWrapper is bound to ECG Dongle Framework service.
+
+Call `ServiceWrapper.getInstance().release()` to unbind service.
+If you do not call release(), then connection to ECG Dongle Framework service will be maintained untill you app is killed by Android (See [Processes and Application Lifecycle](https://developer.android.com/guide/components/activities/process-lifecycle)).
+
+## 2.4 Ensure user has valid subscription
+
+TBD
+
+## 2.5 Get list of devices
+
+Call `ServiceWrapper.getInstance().queryForDevices` to get list of available (connected) ECG Dongle device.
+OnGotDevicesListener is called with results.
+
+The `OnGotDevicesListener.onGotDevices(...)` is called on UI thread and receives a list of connected devices.
+
+Note: results always holds at least Demo device.
+
+## 2.5.1 Demo device
+
+You can use Demo device for testing and demo. Demo device is a virtual device that provides some nice cardiogram data.
+Demo device has 2 hardware leads (II and III) and 4 calculated leads (I, aVR, aVL, aVF).
+
+Demo device has deviceType set to [ECGDongleType](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/ECGDongleType.java).Demo
+
+You can use demo device without subscription.
+
+## 2.6 Listen to device connected/disconnected events
+
+Call
+```
+ServiceWrapper.getInstance()
+        .setOnDeviceConnectedListener(...)
+        .setOnDeviceDisconnectedListener(...);
+```
+to set divice connected/disconnected listeners.
+
+`OnDeviceConnectedListener.onDeviceConnected(...)` and `OnDeviceDisconnectedListener.onDeviceDisconnected(...)` are called on UI thread and receive connected/disconnected device and list of currently connected devices.
+
 ## 2.5 Start scan
+
+First create [FilterSettings](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/filter/FilterSettings.java) object. 
+
+Filters include:
+1. Low pass filter at 35 of 100 Hz.
+2. High Pass filter at 0.1 Hz.
+3. Median filter
+4. Band-rejection filter at 50 or 60 Hz. It is used to remove powerline pickup. It is not used if Low-pass filter is set to 35 Hz.
+
+FilterSettings object holds 4 parameters:
+1. `doFilter` &mdash; set to true to enable filters.
+2. `upperFrequency` &mdash; Low Pass Filter frequency. 35 or 100 Hz.
+3. `rejectionFilterFrequency` &mdash; frequency for band-rejection filter
+4. `rejFilterQ` &mdash; quelity for band-rejection filter. Between 24 and 100.
+
+Call `ServiceWrapper.getInstance().startScan(device, filterSettings)` with selected device and prepared FilterSettings object.
+
+The `OnScanStartedListener.onScanStarted(@NonNull ECGDongleDevice device, @NonNull ScanConfig scanConfig)` is called on UI Thread if ECG Dongle scan successfully started.
+
+After that `OnNextDataReplyListener.onNextDataReply(@NonNull DongleDataChunk dataReply)` is called on _non-ui_ thread for every data chunk received from ECG Dongle Framework service.
+
+If ECG Dongle Framework fails to start scan, then `OnFailedToStartScanListener.onFailedToStartScan` or `OnScanStoppedListener.onScanStopped` is called on UI thread.
+
+In that case `ECGDongleDevice device` parameter identifies device that ECG Dongle Framework tried to start scan with.
+See [FailedToStartScanReason](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/FailedToStartScanReason.java) and
+[DongleStopReason](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/DongleStopReason.java) for reason explanation.
+
+There is a special case on some devices. The reason is that on some devices ECG Dongle Framework can't send more then one command to ECG Dongle, but we need to send some commands to ECG Dongle before starting scan. We have a special workaround for those devices, but user should reconnect ECG Dongle several times before ECG Dongle Framework becomes able to start scan on that Android device. So, if you get DongleStopReason.SHOULD_RECONNECT_DEVICE, please ask user to reconnect ECG Dongle and start scan again.
+
 ## 2.6 Stop scan
+
+
 ## 2.7. Change scan filters
 ## 2.8. GC and DongleDataChunk recycling
