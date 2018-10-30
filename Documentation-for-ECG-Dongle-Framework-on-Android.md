@@ -200,4 +200,4 @@ esage example:
 
 And call `DongleDataChunk.release` at the end of OnNextDataReplyListener.onNextDataReply().
 
-If GC is not an issue for you, you can simply don't call `retain` and `release` methods.
+If GC is not an issue for you, you can simply don't call `retain()` and `release()` methods.
