@@ -179,7 +179,7 @@ You can call `describeEn()` method for `ScanFilterInfo` and each `IFilter` objec
 
 ## 2.10 GC and DongleDataChunk recycling
 
-Is GC is an issue for you and you don't want to make GC angry, you can use DongleDataChunk recycling mechanism. It uses simple counter. DongleDataChunk has `retainCounter` set to 1 when `OnNextDataReplyListener.onNextDataReply()` is called.
+If GC is an issue for you and you don't want to make GC angry, you can use DongleDataChunk recycling mechanism. It uses simple counter. DongleDataChunk has `retainCounter` set to 1 when `OnNextDataReplyListener.onNextDataReply()` is called.
 You can call `DongleDataChunk.retain()` and `DongleDataChunk.release()` to increase and decrease `retainCounter` by 1.
 If `retainCounter` becomes 0, DongleDataChunk gets recycled and can be used again for new data.
 esage example:
