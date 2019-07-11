@@ -155,14 +155,20 @@ See [FailedToStartScanReason](https://github.com/cardio-cloud/ecgdongle-framewor
 
 There is a special case on some devices. The reason is that on some devices ECG Dongle Framework can't send more then one command to ECG Dongle, but we need to send some commands to ECG Dongle before starting scan. We have a special workaround for those devices, but user should reconnect ECG Dongle several times before ECG Dongle Framework becomes able to start scan on that Android device. So, if you get DongleStopReason.SHOULD_RECONNECT_DEVICE, please ask user to reconnect ECG Dongle and start scan again.
 
-## 2.8 Stop scan
+## 2.8 Start scan with Access Code.
+
+You can set Access Code when starting scan: `ServiceWrapper.getInstance().startScan(device, filterSettings, accessCode)`.
+If device's access code does not match the one you've specified, the device will fail to start scan.
+A `IECGDongleServiceWrapper.OnFailedToStartScanListener.onFailedToStartScan(device, failedToStartReason, stopReason)` will be called, with `failedToStartReason` == `FailedToStartScanReason.BAD_ACCESS_CODE`.
+
+## 2.9 Stop scan
 
 Scan is stopped after `ServiceWrapper.getInstance().stopCurrentScan()` is called or in some other situations. For example when ECG Dongle device is disconnected from Android smartphone.
 
 `OnScanStoppedListener.onScanStopped()` is called when ECG Dongle Framework stopped scanning. 
 Callback receives ECGDongleDevice, ScanConfig and int stopReason. See [DongleStopReason](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/DongleStopReason.java) for details.
 
-## 2.9 Change scan filters
+## 2.10 Change scan filters
 
 You can change scan filters while ECG Dongle Framework runs scan. To do that prepare new FilterSettings object and call `ServiceWrapper.getInstance().setFilters()`. 
 
@@ -177,12 +183,13 @@ You can call `describeEn()` method for `ScanFilterInfo` and each `IFilter` objec
 [RejectionFilter](https://github.com/cardio-cloud/ecgdongle-framework/blob/master/android/ecgdonglelib/src/main/java/ru/nordavind/ecgdonglelib/filter/RejectionFilter.java) is used to represent band-rejection filter and holds `double frequency`, `int rejQuality`, `int rej_f`, `int rej_q` fields 
 
 
-## 2.10 GC and DongleDataChunk recycling
+## 2.11 GC and DongleDataChunk recycling
 
+IF GC is not a n issue for you, skip this part.
 If GC is an issue for you and you don't want to make GC angry, you can use DongleDataChunk recycling mechanism. It uses simple counter. DongleDataChunk has `retainCounter` set to 1 when `OnNextDataReplyListener.onNextDataReply()` is called.
 You can call `DongleDataChunk.retain()` and `DongleDataChunk.release()` to increase and decrease `retainCounter` by 1.
 If `retainCounter` becomes 0, DongleDataChunk gets recycled and can be used again for new data.
-esage example:
+Usage example:
 
 ```
     // Retain chunk
@@ -197,7 +204,6 @@ esage example:
         }
     });
 ```
-
 And call `DongleDataChunk.release` at the end of OnNextDataReplyListener.onNextDataReply().
 
 If GC is not an issue for you, you can simply don't call `retain()` and `release()` methods.
